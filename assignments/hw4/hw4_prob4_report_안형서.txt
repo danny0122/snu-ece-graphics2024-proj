@@ -1,0 +1,42 @@
+Prob 4-1 Percentage-Closer Filtering
+Percentage-Closer Filtering을 Stratified Poisson Sampling을 사용하여 구현하였습니다.먼저 랜덤한 디스크에서 샘플링을 한 효과를 내기 위해 길이 16짜리 2차원 벡터의 poissonDisk를 정의하였습니다. (참고 : https://www.opengl-tutorial.org/intermediate-tutorials/tutorial-16-shadow-mapping/#stratified-poisson-sampling)
+
+vec2 poissonDisk[16] = vec2[]( 
+   vec2( -0.94201624, -0.39906216 ), 
+   vec2( 0.94558609, -0.76890725 ), 
+   vec2( -0.094184101, -0.92938870 ), 
+   vec2( 0.34495938, 0.29387760 ), 
+   vec2( -0.91588581, 0.45771432 ), 
+   vec2( -0.81544232, -0.87912464 ), 
+   vec2( -0.38277543, 0.27676845 ), 
+   vec2( 0.97484398, 0.75648379 ), 
+   vec2( 0.44323325, -0.97511554 ), 
+   vec2( 0.53742981, -0.47373420 ), 
+   vec2( -0.26496911, -0.41893023 ), 
+   vec2( 0.79197514, 0.19090188 ), 
+   vec2( -0.24188840, 0.99706507 ), 
+   vec2( -0.81409955, 0.91437590 ), 
+   vec2( 0.19984126, 0.78641367 ), 
+   vec2( 0.14383161, -0.14100790 ) 
+);
+
+그 다음 유사 랜덤함수를 구현하기 위해 주파수가 매우큰 sin함수를 사용하였고, 4개의 변수/seed를 받습니다.
+
+float random(vec3 seed, int i){
+	vec4 seed4 = vec4(seed,i);
+	float dot_product = dot(seed4, vec4(12.9898,78.233,45.164,94.673));
+	return fract(sin(dot_product) * 43758.5453);
+}
+
+마지막으로 총 4번의 샘플링을 하여서 4번의 랜덤한 0~15까지의 인덱스가 나오도록 하고 그 인덱스로 푸아송 디스크의 랜덤한 위치를 얻고, 그 위치에서 깊이 비교를 한 값을 평균내어 최종 shadow 결과값을 냅니다. 랜덤한 위치를 찾을때 중심으로 부터의 거리는 텍셀의 크기에 비례하도록 하였습니다.  (참고 : https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping)
+
+ vec2 texelSize = 1.0 / textureSize(depthMapSampler, 0);
+        
+
+    for(int x = 0; x < 4; ++x)
+    {
+        int index = int(16.0*random(floor(FragPos.xyz*1000.0), x))%16;
+        float pcfDepth = texture(depthMapSampler, projCoords.xy +  poissonDisk[index] * texelSize).r; 
+        shadow += currentDepth - bias > pcfDepth  ? 1.0 : 0.0;        
+    }
+    shadow /= 4.0;
